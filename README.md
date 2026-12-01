@@ -87,6 +87,17 @@ plasmawindowed io.github.spidero.k8sclusterstatus   # run the installed widget i
 `tools/demo-kubectl` is a fake `kubectl` with made-up clusters; set it as *kubectl* in the settings to see
 every state without a real cluster (used for the screenshots).
 
+## Support
+
+Kubernetes Cluster Status is free and open source. If it saves you a few `kubectl` commands a day, you can
+support its development:
+
+- [GitHub Sponsors](https://github.com/sponsors/spidero)
+- [PayPal](https://paypal.me/spidero)
+
+Support is a voluntary donation and does not buy features or priority. Bug reports and ideas are welcome in
+[Issues](https://github.com/spidero/k8s-plasmoid/issues).
+
 ## License
 
 GPL-3.0-or-later. Kubernetes is a registered trademark of The Linux Foundation; this project is not affiliated

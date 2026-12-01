@@ -1,0 +1,7 @@
+# Local Claude notes (imported from a private repo)
+CLAUDE.local.md
+# Build / editor artifacts
+build/
+*.plasmoid
+.vscode/
+*.swp

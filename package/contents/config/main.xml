@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="refreshInterval" type="Int">
+      <label>Refresh interval in seconds</label>
+      <default>30</default>
+    </entry>
+    <entry name="contexts" type="String">
+      <label>Comma-separated contexts to monitor; empty means all</label>
+      <default></default>
+    </entry>
+    <entry name="kubeconfig" type="String">
+      <label>Kubeconfig path; empty means KUBECONFIG or ~/.kube/config</label>
+      <default></default>
+    </entry>
+    <entry name="kubectlPath" type="String">
+      <label>kubectl binary</label>
+      <default>kubectl</default>
+    </entry>
+    <entry name="requestTimeout" type="Int">
+      <label>Request timeout in seconds</label>
+      <default>5</default>
+    </entry>
+    <entry name="pendingGraceMinutes" type="Int">
+      <label>Minutes before a Pending or not ready pod is reported</label>
+      <default>5</default>
+    </entry>
+    <entry name="unreachableIsError" type="Bool">
+      <label>Treat unreachable clusters as errors</label>
+      <default>false</default>
+    </entry>
+    <entry name="showContextInPanel" type="Bool">
+      <label>Show the current context next to the icon</label>
+      <default>true</default>
+    </entry>
+    <entry name="productionPattern" type="String">
+      <label>Regular expression matching production contexts</label>
+      <default>prod</default>
+    </entry>
+    <entry name="terminalCommand" type="String">
+      <label>Terminal command used to run kubectl and k9s</label>
+      <default>konsole -e</default>
+    </entry>
+  </group>
+</kcfg>

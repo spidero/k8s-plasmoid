@@ -1,0 +1,24 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Piotr Skwarna"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Health of all your Kubernetes clusters at a glance: nodes, failing pods, context and namespace switching",
+        "Description[pl]": "Stan wszystkich klastrów Kubernetes w jednym miejscu: węzły, problematyczne pody, przełączanie kontekstu i przestrzeni nazw",
+        "EnabledByDefault": true,
+        "Icon": "network-server",
+        "Id": "io.github.spidero.k8sclusterstatus",
+        "License": "GPL-3.0-or-later",
+        "Name": "Kubernetes Cluster Status",
+        "Name[pl]": "Stan klastrów Kubernetes",
+        "Version": "0.1.0",
+        "Website": "https://github.com/spidero/k8s-plasmoid"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

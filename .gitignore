@@ -5,3 +5,7 @@ build/
 *.plasmoid
 .vscode/
 *.swp
+dist/
+__pycache__/
+# Compiled translations (built by tools/i18n.py compile)
+package/contents/locale/

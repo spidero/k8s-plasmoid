@@ -1,0 +1,203 @@
+# Polish translation of k8s-plasmoid.
+# SPDX-License-Identifier: GPL-3.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: k8s-plasmoid\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "General"
+msgstr "Ogólne"
+
+msgid "prod"
+msgstr "prod"
+
+msgid "%1/%2 nodes ready"
+msgstr "%1/%2 węzłów gotowych"
+
+msgid "%1/%2 pods running"
+msgstr "%1/%2 podów działa"
+
+msgid "1 problem"
+msgid_plural "%1 problems"
+msgstr[0] "%1 problem"
+msgstr[1] "%1 problemy"
+msgstr[2] "%1 problemów"
+
+msgid "%1 ms"
+msgstr "%1 ms"
+
+msgid "ns: %1"
+msgstr "ns: %1"
+
+msgid "Switch to this context"
+msgstr "Przełącz na ten kontekst"
+
+msgid "Open k9s"
+msgstr "Otwórz k9s"
+
+msgid "node %1"
+msgstr "węzeł %1"
+
+msgid "Describe node"
+msgstr "Opis węzła (describe)"
+
+msgid "1 restart"
+msgid_plural "%1 restarts"
+msgstr[0] "%1 restart"
+msgstr[1] "%1 restarty"
+msgstr[2] "%1 restartów"
+
+msgid "Follow logs"
+msgstr "Śledź logi"
+
+msgid "Describe pod"
+msgstr "Opis poda (describe)"
+
+msgid "and 1 more pod"
+msgid_plural "and %1 more pods"
+msgstr[0] "i jeszcze %1 pod"
+msgstr[1] "i jeszcze %1 pody"
+msgstr[2] "i jeszcze %1 podów"
+
+msgid "Kubernetes"
+msgstr "Kubernetes"
+
+msgid "PRODUCTION"
+msgstr "PRODUKCJA"
+
+msgid "Refresh"
+msgstr "Odśwież"
+
+msgid "Configure..."
+msgstr "Konfiguruj..."
+
+msgid "Namespace:"
+msgstr "Przestrzeń nazw:"
+
+msgid "k9s"
+msgstr "k9s"
+
+msgid "Open k9s for the current context"
+msgstr "Otwórz k9s dla bieżącego kontekstu"
+
+msgid "Cannot read cluster status"
+msgstr "Nie można odczytać stanu klastrów"
+
+msgid "Checking clusters..."
+msgstr "Sprawdzanie klastrów..."
+
+msgid "Cannot read kubeconfig"
+msgstr "Nie można odczytać kubeconfig"
+
+msgid "No contexts to monitor"
+msgstr "Brak kontekstów do monitorowania"
+
+msgid "Updated %1"
+msgstr "Aktualizacja: %1"
+
+msgid "Refresh every (seconds):"
+msgstr "Odświeżaj co (sekundy):"
+
+msgid "Contexts to monitor:"
+msgstr "Monitorowane konteksty:"
+
+msgid "all contexts"
+msgstr "wszystkie konteksty"
+
+msgid "Comma-separated context names. Leave empty to monitor every context in the kubeconfig."
+msgstr "Nazwy kontekstów rozdzielone przecinkami. Puste pole oznacza wszystkie konteksty z kubeconfig."
+
+msgid "Treat unreachable clusters as errors"
+msgstr "Traktuj niedostępne klastry jako błąd"
+
+msgid "Report Pending pods after (minutes):"
+msgstr "Zgłaszaj pody Pending po (minutach):"
+
+msgid "Panel:"
+msgstr "Panel:"
+
+msgid "Show the current context next to the icon"
+msgstr "Pokazuj bieżący kontekst obok ikony"
+
+msgid "Production contexts (regex):"
+msgstr "Konteksty produkcyjne (regex):"
+
+msgid "e.g. prod|live"
+msgstr "np. prod|live"
+
+msgid "Contexts matching this case-insensitive regular expression are highlighted in red."
+msgstr "Konteksty pasujące do tego wyrażenia regularnego (bez rozróżniania wielkości liter) są wyróżnione na czerwono."
+
+msgid "Kubeconfig:"
+msgstr "Kubeconfig:"
+
+msgid "KUBECONFIG or ~/.kube/config"
+msgstr "KUBECONFIG albo ~/.kube/config"
+
+msgid "kubectl:"
+msgstr "kubectl:"
+
+msgid "Request timeout (seconds):"
+msgstr "Limit czasu zapytania (sekundy):"
+
+msgid "Terminal command:"
+msgstr "Polecenie terminala:"
+
+msgid "Command that runs a program in a terminal, e.g. \"konsole -e\", \"kitty\" or \"alacritty -e\"."
+msgstr "Polecenie uruchamiające program w terminalu, np. \"konsole -e\", \"kitty\" albo \"alacritty -e\"."
+
+msgid "Kubernetes: %1"
+msgstr "Kubernetes: %1"
+
+msgid "Kubernetes Cluster Status"
+msgstr "Stan klastrów Kubernetes"
+
+msgid "1 cluster with errors"
+msgid_plural "%1 clusters with errors"
+msgstr[0] "%1 klaster z błędami"
+msgstr[1] "%1 klastry z błędami"
+msgstr[2] "%1 klastrów z błędami"
+
+msgid "1 cluster with warnings"
+msgid_plural "%1 clusters with warnings"
+msgstr[0] "%1 klaster z ostrzeżeniami"
+msgstr[1] "%1 klastry z ostrzeżeniami"
+msgstr[2] "%1 klastrów z ostrzeżeniami"
+
+msgid "1 cluster healthy"
+msgid_plural "%1 clusters healthy"
+msgstr[0] "%1 klaster sprawny"
+msgstr[1] "%1 klastry sprawne"
+msgstr[2] "%1 klastrów sprawnych"
+
+msgid "1 cluster unreachable"
+msgid_plural "%1 clusters unreachable"
+msgstr[0] "%1 klaster niedostępny"
+msgstr[1] "%1 klastry niedostępne"
+msgstr[2] "%1 klastrów niedostępnych"
+
+msgid "No contexts found in kubeconfig"
+msgstr "Nie znaleziono kontekstów w kubeconfig"
+
+msgctxt "age in seconds"
+msgid "%1s"
+msgstr "%1 s"
+
+msgctxt "age in minutes"
+msgid "%1m"
+msgstr "%1 min"
+
+msgctxt "age in hours"
+msgid "%1h"
+msgstr "%1 h"
+
+msgctxt "age in days"
+msgid "%1d"
+msgstr "%1 d"
+
+msgid "Helper failed (exit code %1)"
+msgstr "Błąd programu pomocniczego (kod wyjścia %1)"

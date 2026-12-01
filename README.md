@@ -35,8 +35,8 @@ to the right place in one click.
 
 ## Installation
 
-From the KDE Store: right-click the panel, *Add Widgets...*, *Get New Widgets...*, search for
-"Kubernetes Cluster Status".
+From the [KDE Store](https://store.kde.org/p/2383280): right-click the panel, *Add Widgets...*,
+*Get New Widgets...*, search for "Kubernetes Cluster Status".
 
 From a release: download the `.plasmoid` file from
 [Releases](https://github.com/spidero/k8s-plasmoid/releases) and run

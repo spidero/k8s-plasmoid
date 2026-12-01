@@ -10,7 +10,7 @@ to the right place in one click.
 - **Every context in your kubeconfig**, checked in parallel. Clusters with problems are listed first,
   unreachable ones (a stopped kind or minikube) are shown in grey instead of raising an alarm.
 - **Panel icon with a health badge** (green / orange / red) and, optionally, the current context and namespace
-  next to it.
+  next to it (when the widget is placed directly on a panel; in the system tray only the icon is shown).
 - **Nodes:** NotReady, memory/disk/PID pressure, cordoned nodes.
 - **Pods that need attention:** CrashLoopBackOff, ImagePullBackOff, OOMKilled, Failed, Unknown, pods stuck in
   Pending or not ready for longer than a grace period, with restart counts and age.

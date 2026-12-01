@@ -11,9 +11,11 @@ MouseArea {
 
     readonly property bool horizontal: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
     readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical
-    readonly property bool showLabel: horizontal && Plasmoid.configuration.showContextInPanel && root.currentContext !== ""
+    // The system tray forces square icons, so the context label only fits when placed directly on a panel.
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentForcesSquarePlasmoids) !== 0
+    readonly property bool showLabel: horizontal && !inTray && Plasmoid.configuration.showContextInPanel && root.currentContext !== ""
 
-    Layout.minimumWidth: horizontal ? row.implicitWidth : Kirigami.Units.iconSizes.small
+    Layout.minimumWidth: horizontal && !inTray ? row.implicitWidth : Kirigami.Units.iconSizes.small
     Layout.preferredWidth: Layout.minimumWidth
     Layout.minimumHeight: horizontal ? Kirigami.Units.iconSizes.small : width
 

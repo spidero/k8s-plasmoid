@@ -12,10 +12,17 @@ ColumnLayout {
     readonly property var cluster: modelData
     readonly property var nodeProblems: cluster.reachable ? cluster.nodes.problems : []
     readonly property var podProblems: cluster.reachable ? cluster.pods.problems : []
+    readonly property var workloadProblems: cluster.reachable && cluster.workloads ? cluster.workloads : []
+    readonly property var certProblems: (cluster.certs || []).filter(c => c.severity !== "ok")
+    readonly property var events: cluster.reachable && cluster.events ? cluster.events.items : []
     readonly property int hiddenPods: cluster.reachable ? cluster.pods.problemCount - cluster.pods.problems.length : 0
-    readonly property bool hasDetails: nodeProblems.length > 0 || podProblems.length > 0
+    readonly property int problemCount: cluster.reachable
+        ? cluster.pods.problemCount + nodeProblems.length + workloadProblems.length + certProblems.length : 0
+    readonly property bool hasDetails: problemCount > 0 || events.length > 0
     property bool expanded: cluster.severity === "error" || cluster.severity === "warning"
+    property bool eventsExpanded: false
     readonly property bool production: root.isProduction(cluster.name)
+    readonly property string color: root.contextColor(cluster.name)
 
     spacing: 0
 
@@ -23,6 +30,18 @@ ColumnLayout {
         Layout.fillWidth: true
         highlighted: delegate.cluster.isCurrent
         onClicked: if (delegate.hasDetails) delegate.expanded = !delegate.expanded
+
+        // Optional per-context color as a stripe on the left edge.
+        Rectangle {
+            visible: delegate.color !== ""
+            color: delegate.color
+            width: Math.round(Kirigami.Units.smallSpacing * 0.75)
+            anchors {
+                left: parent.left
+                top: parent.top
+                bottom: parent.bottom
+            }
+        }
 
         contentItem: RowLayout {
             spacing: Kirigami.Units.smallSpacing
@@ -73,9 +92,8 @@ ColumnLayout {
                             i18n("%1/%2 nodes ready", c.nodes.ready, c.nodes.total),
                             i18n("%1/%2 pods running", c.pods.running, c.pods.total)
                         ];
-                        const problems = c.pods.problemCount + c.nodes.problems.length;
-                        if (problems > 0) {
-                            parts.push(i18np("1 problem", "%1 problems", problems));
+                        if (delegate.problemCount > 0) {
+                            parts.push(i18np("1 problem", "%1 problems", delegate.problemCount));
                         }
                         if (c.latencyMs !== null) {
                             parts.push(i18n("%1 ms", c.latencyMs));
@@ -115,12 +133,25 @@ ColumnLayout {
         }
     }
 
-    // Problems: nodes first, then pods (both already sorted worst-first by the helper).
+    // Problems: certificates, nodes, workloads, pods (each list already sorted worst-first by the helper).
     ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.gridUnit
         visible: delegate.expanded && delegate.hasDetails
         spacing: 0
+
+        Repeater {
+            model: delegate.certProblems
+            delegate: ProblemRow {
+                Layout.fillWidth: true
+                severity: modelData.severity
+                title: modelData.kind === "client" ? i18n("Client certificate") : i18n("API server certificate")
+                detail: modelData.daysLeft < 0
+                    ? i18n("expired %1", Qt.formatDate(new Date(modelData.expires), Qt.locale().dateFormat(Locale.ShortFormat)))
+                    : i18n("expires in %1 (%2)", root.formatDays(modelData.daysLeft),
+                           Qt.formatDate(new Date(modelData.expires), Qt.locale().dateFormat(Locale.ShortFormat)))
+            }
+        }
 
         Repeater {
             model: delegate.nodeProblems
@@ -131,6 +162,21 @@ ColumnLayout {
                 detail: modelData.reasons.join(", ") + (modelData.since !== null ? "  ·  " + root.formatAge(modelData.since) : "")
                 actions: [
                     { icon: "documentinfo", tip: i18n("Describe node"), run: () => root.describeNode(delegate.cluster.name, modelData.name) }
+                ]
+            }
+        }
+
+        Repeater {
+            model: delegate.workloadProblems
+            delegate: ProblemRow {
+                Layout.fillWidth: true
+                severity: modelData.severity
+                title: modelData.kind + " " + modelData.namespace + "/" + modelData.name
+                detail: i18n("%1/%2 ready", modelData.ready, modelData.desired)
+                    + (modelData.reason !== "Unavailable" && modelData.reason !== "NotReady" ? "  ·  " + modelData.reason : "")
+                    + "  ·  " + root.formatAge(modelData.since)
+                actions: [
+                    { icon: "documentinfo", tip: i18n("Describe"), run: () => root.describeObject(delegate.cluster.name, modelData.namespace, modelData.kind, modelData.name) }
                 ]
             }
         }
@@ -157,6 +203,59 @@ ColumnLayout {
             font: Kirigami.Theme.smallFont
             opacity: 0.7
             text: i18np("and 1 more pod", "and %1 more pods", delegate.hiddenPods)
+        }
+
+        // Recent Warning events, collapsed by default.
+        PlasmaComponents3.ItemDelegate {
+            Layout.fillWidth: true
+            visible: delegate.events.length > 0
+            onClicked: delegate.eventsExpanded = !delegate.eventsExpanded
+            contentItem: RowLayout {
+                Kirigami.Icon {
+                    implicitWidth: Kirigami.Units.iconSizes.small
+                    implicitHeight: implicitWidth
+                    source: delegate.eventsExpanded ? "arrow-down" : "arrow-right"
+                }
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    font: Kirigami.Theme.smallFont
+                    text: i18np("1 warning event in the last %2", "%1 warning events in the last %2",
+                                delegate.cluster.events ? delegate.cluster.events.total : 0, root.formatAge(root.cfg.eventsWindowMinutes * 60))
+                }
+            }
+        }
+
+        Repeater {
+            model: delegate.eventsExpanded ? delegate.events : []
+            delegate: ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.gridUnit
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                spacing: 0
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideMiddle
+                    textFormat: Text.PlainText
+                    text: modelData.namespace + "/" + modelData.object
+                }
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    font: Kirigami.Theme.smallFont
+                    color: Kirigami.Theme.neutralTextColor
+                    textFormat: Text.PlainText
+                    text: modelData.reason + (modelData.count > 1 ? "  ·  ×" + modelData.count : "") + "  ·  " + root.formatAge(modelData.age)
+                }
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.75
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: modelData.message
+                }
+            }
         }
     }
 }

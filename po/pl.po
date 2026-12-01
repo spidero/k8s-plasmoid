@@ -12,6 +12,9 @@ msgstr ""
 msgid "General"
 msgstr "Ogólne"
 
+msgid "Notifications"
+msgstr "Powiadomienia"
+
 msgid "prod"
 msgstr "prod"
 
@@ -39,11 +42,29 @@ msgstr "Przełącz na ten kontekst"
 msgid "Open k9s"
 msgstr "Otwórz k9s"
 
+msgid "Client certificate"
+msgstr "Certyfikat klienta"
+
+msgid "API server certificate"
+msgstr "Certyfikat serwera API"
+
+msgid "expired %1"
+msgstr "wygasł %1"
+
+msgid "expires in %1 (%2)"
+msgstr "wygasa za %1 (%2)"
+
 msgid "node %1"
 msgstr "węzeł %1"
 
 msgid "Describe node"
 msgstr "Opis węzła (describe)"
+
+msgid "%1/%2 ready"
+msgstr "%1/%2 gotowych"
+
+msgid "Describe"
+msgstr "Opis (describe)"
 
 msgid "1 restart"
 msgid_plural "%1 restarts"
@@ -62,6 +83,12 @@ msgid_plural "and %1 more pods"
 msgstr[0] "i jeszcze %1 pod"
 msgstr[1] "i jeszcze %1 pody"
 msgstr[2] "i jeszcze %1 podów"
+
+msgid "1 warning event in the last %2"
+msgid_plural "%1 warning events in the last %2"
+msgstr[0] "%1 zdarzenie Warning w ciągu ostatnich %2"
+msgstr[1] "%1 zdarzenia Warning w ciągu ostatnich %2"
+msgstr[2] "%1 zdarzeń Warning w ciągu ostatnich %2"
 
 msgid "Kubernetes"
 msgstr "Kubernetes"
@@ -114,6 +141,18 @@ msgstr "Nazwy kontekstów rozdzielone przecinkami. Puste pole oznacza wszystkie 
 msgid "Treat unreachable clusters as errors"
 msgstr "Traktuj niedostępne klastry jako błąd"
 
+msgid "Warn before certificates expire (days):"
+msgstr "Ostrzegaj przed wygaśnięciem certyfikatów (dni):"
+
+msgid "Warning events:"
+msgstr "Zdarzenia Warning:"
+
+msgid "Show from the last"
+msgstr "Pokazuj z ostatnich"
+
+msgid "minutes"
+msgstr "minut"
+
 msgid "Report Pending pods after (minutes):"
 msgstr "Zgłaszaj pody Pending po (minutach):"
 
@@ -132,6 +171,12 @@ msgstr "np. prod|live"
 msgid "Contexts matching this case-insensitive regular expression are highlighted in red."
 msgstr "Konteksty pasujące do tego wyrażenia regularnego (bez rozróżniania wielkości liter) są wyróżnione na czerwono."
 
+msgid "Context colors:"
+msgstr "Kolory kontekstów:"
+
+msgid "one per line, e.g.\nprod-eu=#da4453\nstaging=orange"
+msgstr "jeden w wierszu, np.\nprod-eu=#da4453\nstaging=orange"
+
 msgid "Kubeconfig:"
 msgstr "Kubeconfig:"
 
@@ -149,6 +194,21 @@ msgstr "Polecenie terminala:"
 
 msgid "Command that runs a program in a terminal, e.g. \"konsole -e\", \"kitty\" or \"alacritty -e\"."
 msgstr "Polecenie uruchamiające program w terminalu, np. \"konsole -e\", \"kitty\" albo \"alacritty -e\"."
+
+msgid "Notifications:"
+msgstr "Powiadomienia:"
+
+msgid "Notify about new problems"
+msgstr "Powiadamiaj o nowych problemach"
+
+msgid "Also about warnings (not only errors)"
+msgstr "Także o ostrzeżeniach (nie tylko o błędach)"
+
+msgid "When a cluster is healthy again"
+msgstr "Gdy klaster znów jest sprawny"
+
+msgid "At most one notification per cluster and refresh. Unreachable clusters are reported only when they are treated as errors (General settings) or warnings are enabled here. Production contexts use critical urgency."
+msgstr "Najwyżej jedno powiadomienie na klaster przy każdym odświeżeniu. O niedostępnych klastrach widżet powiadamia tylko wtedy, gdy są traktowane jako błąd (ustawienia ogólne) albo gdy włączono tu ostrzeżenia. Konteksty produkcyjne mają pilność krytyczną."
 
 msgid "Kubernetes: %1"
 msgstr "Kubernetes: %1"
@@ -201,3 +261,24 @@ msgstr "%1 d"
 
 msgid "Helper failed (exit code %1)"
 msgstr "Błąd programu pomocniczego (kod wyjścia %1)"
+
+msgid "%1 is unreachable"
+msgstr "%1 jest niedostępny"
+
+msgid "%1 is healthy again"
+msgstr "%1 znów jest sprawny"
+
+msgid "%2: 1 new problem"
+msgid_plural "%2: %1 new problems"
+msgstr[0] "%2: %1 nowy problem"
+msgstr[1] "%2: %1 nowe problemy"
+msgstr[2] "%2: %1 nowych problemów"
+
+msgid "expired"
+msgstr "wygasł"
+
+msgid "1 day"
+msgid_plural "%1 days"
+msgstr[0] "%1 dzień"
+msgstr[1] "%1 dni"
+msgstr[2] "%1 dni"

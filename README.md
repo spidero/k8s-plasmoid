@@ -14,7 +14,15 @@ to the right place in one click.
 - **Nodes:** NotReady, memory/disk/PID pressure, cordoned nodes.
 - **Pods that need attention:** CrashLoopBackOff, ImagePullBackOff, OOMKilled, Failed, Unknown, pods stuck in
   Pending or not ready for longer than a grace period, with restart counts and age.
+- **Workloads:** Deployments, StatefulSets and DaemonSets with missing replicas for longer than the grace period
+  (rollouts in progress are ignored), and deployments that exceeded their progress deadline.
+- **Certificate expiry:** the client certificate from your kubeconfig and the API server certificate, with a warning
+  30 days before (configurable) and an error in the last week.
+- **Recent Warning events** (last hour by default), grouped by object and reason.
+- **Desktop notifications** about new problems and recoveries: at most one per cluster and refresh, critical urgency
+  for production contexts, quiet for stopped local clusters.
 - **Switch context and namespace** from the popup.
+- **Context colors:** give each context its own color (for example red for production, orange for staging).
 - **Production guard:** contexts matching a regular expression (default `prod`) are highlighted in red, in the
   panel and in the popup.
 - **Quick actions in your terminal:** open [k9s](https://k9scli.io/) for a cluster, follow pod logs,
@@ -65,12 +73,18 @@ tools/install.sh
 | Production contexts (regex) | `prod` | case-insensitive |
 | Kubeconfig / kubectl / request timeout | default / `kubectl` / 5 s | |
 | Terminal command | `konsole -e` | e.g. `kitty`, `alacritty -e`, `gnome-terminal --` |
+| Context colors | none | one `context=color` per line, e.g. `prod-eu=#da4453` |
+| Warn before certificates expire | 30 days | |
+| Warning events | last 60 min | can be turned off |
+| Notifications | errors and recoveries | optionally warnings too |
 
 ## How it works
 
-The QML part runs `contents/code/k8s_status.py`, which calls `kubectl get nodes`, `kubectl get pods -A`
-(and `kubectl get namespaces` for the current context) for each context in parallel, analyses the result and
-prints a small JSON document. On very large clusters `get pods -A` can be heavy: raise the refresh interval or
+The QML part runs `contents/code/k8s_status.py`, which calls `kubectl get nodes`, `get pods -A`,
+`get deployments,statefulsets,daemonsets -A`, `get events -A --field-selector type=Warning` (and `get namespaces`
+for the current context) for each context in parallel, analyses the result and prints a small JSON document.
+The API server certificate is read with a TLS handshake (no request is sent) and cached for 6 hours. A small state
+file in `~/.cache/k8s-plasmoid/` remembers what was already reported, so notifications only cover new problems. On very large clusters `get pods -A` can be heavy: raise the refresh interval or
 limit the monitored contexts.
 
 ## Development

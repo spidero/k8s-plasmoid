@@ -67,6 +67,18 @@ MouseArea {
             radius: Kirigami.Units.cornerRadius
             color: root.currentIsProduction ? Kirigami.Theme.negativeBackgroundColor : "transparent"
 
+            // Optional per-context color, drawn as an underline.
+            Rectangle {
+                visible: root.contextColor(root.currentContext) !== ""
+                color: root.contextColor(root.currentContext)
+                height: Math.max(2, Math.round(Kirigami.Units.smallSpacing / 2))
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    bottom: parent.bottom
+                }
+            }
+
             PlasmaComponents3.Label {
                 id: label
                 anchors.centerIn: parent

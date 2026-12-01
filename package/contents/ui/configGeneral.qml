@@ -16,6 +16,10 @@ KCM.SimpleKCM {
     property alias cfg_showContextInPanel: showContextInPanel.checked
     property alias cfg_productionPattern: productionPattern.text
     property alias cfg_terminalCommand: terminalCommand.text
+    property alias cfg_contextColors: contextColors.text
+    property alias cfg_certWarnDays: certWarnDays.value
+    property alias cfg_showEvents: showEvents.checked
+    property alias cfg_eventsWindowMinutes: eventsWindow.value
 
     Kirigami.FormLayout {
         QQC2.SpinBox {
@@ -36,6 +40,30 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: unreachableIsError
             text: i18n("Treat unreachable clusters as errors")
+        }
+
+        QQC2.SpinBox {
+            id: certWarnDays
+            Kirigami.FormData.label: i18n("Warn before certificates expire (days):")
+            from: 1
+            to: 365
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Warning events:")
+            QQC2.CheckBox {
+                id: showEvents
+                text: i18n("Show from the last")
+            }
+            QQC2.SpinBox {
+                id: eventsWindow
+                enabled: showEvents.checked
+                from: 5
+                to: 1440
+            }
+            QQC2.Label {
+                text: i18n("minutes")
+            }
         }
 
         QQC2.SpinBox {
@@ -61,6 +89,14 @@ KCM.SimpleKCM {
             placeholderText: i18n("e.g. prod|live")
             QQC2.ToolTip.text: i18n("Contexts matching this case-insensitive regular expression are highlighted in red.")
             QQC2.ToolTip.visible: hovered
+        }
+
+        QQC2.TextArea {
+            id: contextColors
+            Kirigami.FormData.label: i18n("Context colors:")
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 4
+            placeholderText: i18n("one per line, e.g.\nprod-eu=#da4453\nstaging=orange")
         }
 
         Item {

@@ -4,6 +4,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
+import org.kde.notification
 
 PlasmoidItem {
     id: root
@@ -124,7 +125,16 @@ PlasmoidItem {
             return;
         }
         busy = true;
-        const args = ["status", "--pending-grace", String(Math.max(0, cfg.pendingGraceMinutes) * 60)];
+        const args = ["status", "--pending-grace", String(Math.max(0, cfg.pendingGraceMinutes) * 60),
+            "--instance", String(Plasmoid.id),
+            "--cert-warn-days", String(Math.max(1, cfg.certWarnDays)),
+            "--events-window", String(cfg.showEvents ? Math.max(1, cfg.eventsWindowMinutes) * 60 : 0)];
+        if (cfg.notifyWarnings) {
+            args.push("--notify-warnings");
+        }
+        if (!cfg.notifyRecovery) {
+            args.push("--no-recovery");
+        }
         if (cfg.contexts) {
             args.push("--contexts", cfg.contexts);
         }
@@ -137,6 +147,9 @@ PlasmoidItem {
             try {
                 status = JSON.parse(stdout);
                 lastError = "";
+                if (cfg.notificationsEnabled) {
+                    (status.notifications || []).forEach(n => notify(n));
+                }
             } catch (e) {
                 lastError = stderr.trim() !== "" ? stderr.trim().split("\n").pop() : i18n("Helper failed (exit code %1)", code);
             }
@@ -154,6 +167,54 @@ PlasmoidItem {
             refreshTimer.restart();
             refresh();
         });
+    }
+
+    function notify(n) {
+        let title;
+        let icon = "dialog-warning";
+        let urgency = Notification.NormalUrgency;
+        if (n.kind === "unreachable") {
+            title = i18n("%1 is unreachable", n.context);
+            icon = "network-disconnect";
+        } else if (n.kind === "recovered") {
+            title = i18n("%1 is healthy again", n.context);
+            icon = "dialog-ok";
+            urgency = Notification.LowUrgency;
+        } else {
+            title = i18np("%2: 1 new problem", "%2: %1 new problems", n.count, n.context);
+        }
+        if (n.severity === "error") {
+            icon = n.kind === "unreachable" ? icon : "dialog-error";
+            urgency = isProduction(n.context) ? Notification.CriticalUrgency : Notification.HighUrgency;
+        }
+        const note = notificationComponent.createObject(root, {
+            title: title,
+            text: n.text,
+            iconName: icon,
+            urgency: urgency
+        });
+        note.sendEvent();
+    }
+
+    // "name=color" pairs, one per line or comma-separated.
+    readonly property var contextColors: {
+        const map = {};
+        String(cfg.contextColors || "").split(/[\n,]/).forEach(line => {
+            const i = line.indexOf("=");
+            if (i > 0) {
+                map[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+            }
+        });
+        return map;
+    }
+
+    function contextColor(context) {
+        return contextColors[context] || "";
+    }
+
+    function formatDays(days) {
+        if (days < 0) return i18n("expired");
+        return i18np("1 day", "%1 days", days);
     }
 
     function useContext(context) {
@@ -196,8 +257,21 @@ PlasmoidItem {
         openInTerminal(kubectlFor(context) + " -n " + shq(namespace) + " describe pod " + shq(pod) + " | less -R");
     }
 
+    function describeObject(context, namespace, kind, name) {
+        openInTerminal(kubectlFor(context) + " -n " + shq(namespace) + " describe " + shq(kind.toLowerCase()) + " " + shq(name) + " | less -R");
+    }
+
     function describeNode(context, node) {
         openInTerminal(kubectlFor(context) + " describe node " + shq(node) + " | less -R");
+    }
+
+    Component {
+        id: notificationComponent
+        Notification {
+            componentName: "plasma_workspace"
+            eventId: "notification"
+            autoDelete: true
+        }
     }
 
     P5Support.DataSource {

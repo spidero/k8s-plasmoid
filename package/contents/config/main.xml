@@ -44,5 +44,35 @@
       <label>Terminal command used to run kubectl and k9s</label>
       <default>konsole -e</default>
     </entry>
+    <entry name="contextColors" type="String">
+      <label>Context colors, one "context=color" per line</label>
+      <default></default>
+    </entry>
+    <entry name="certWarnDays" type="Int">
+      <label>Warn this many days before a certificate expires</label>
+      <default>30</default>
+    </entry>
+    <entry name="showEvents" type="Bool">
+      <label>Show recent Warning events</label>
+      <default>true</default>
+    </entry>
+    <entry name="eventsWindowMinutes" type="Int">
+      <label>Show Warning events from the last N minutes</label>
+      <default>60</default>
+    </entry>
+  </group>
+  <group name="Notifications">
+    <entry name="notificationsEnabled" type="Bool">
+      <label>Send desktop notifications</label>
+      <default>true</default>
+    </entry>
+    <entry name="notifyWarnings" type="Bool">
+      <label>Also notify about warnings</label>
+      <default>false</default>
+    </entry>
+    <entry name="notifyRecovery" type="Bool">
+      <label>Notify when a cluster is healthy again</label>
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

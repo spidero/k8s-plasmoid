@@ -45,6 +45,19 @@ CLUSTERS = {
             pod("monitoring", "prometheus-0", phase="Pending", ready=False, age=40, sched="Unschedulable"),
         ],
         "ns": ["default", "kube-system", "monitoring", "shop"],
+        "workloads": [
+            {"kind": "Deployment", "metadata": {"name": "checkout", "namespace": "shop"}, "spec": {"replicas": 3},
+             "status": {"availableReplicas": 2, "conditions": [
+                 {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}]}},
+        ],
+        "events": [
+            {"type": "Warning", "reason": "BackOff", "count": 41, "lastTimestamp": ts(1),
+             "message": "Back-off restarting failed container checkout in pod checkout-5d8b9-xk2lp",
+             "involvedObject": {"kind": "Pod", "name": "checkout-5d8b9-xk2lp", "namespace": "shop"}},
+            {"type": "Warning", "reason": "FailedScheduling", "count": 12, "lastTimestamp": ts(3),
+             "message": "0/4 nodes are available: 1 node(s) were unschedulable, 3 Insufficient memory.",
+             "involvedObject": {"kind": "Pod", "name": "prometheus-0", "namespace": "monitoring"}},
+        ],
     },
     "staging": {
         "nodes": [node("stg-1"), node("stg-2", cordoned=True)],
@@ -59,7 +72,16 @@ CLUSTERS = {
 }
 
 
+def apply_extra():
+    """DEMO_EXTRA=1 adds a new failing pod in staging (to test notifications)."""
+    import os
+    if os.environ.get("DEMO_EXTRA"):
+        CLUSTERS["staging"]["pods"].append(
+            pod("app", "api-7f9c-zz8k1", ready=False, restarts=5, waiting="CrashLoopBackOff", age=20))
+
+
 def main(args):
+    apply_extra()
     while args and args[0] in ("--kubeconfig",):
         args = args[2:]
     ctx = None
@@ -84,6 +106,12 @@ def main(args):
     c = CLUSTERS[ctx]
     time.sleep({"prod-eu": 0.08, "staging": 0.14, "lab-rke2": 0.03}[ctx])
     kind = args[1]
+    if kind == "deployments,statefulsets,daemonsets":
+        print(json.dumps({"items": c.get("workloads", [])}))
+        return 0
+    if kind == "events":
+        print(json.dumps({"items": c.get("events", [])}))
+        return 0
     if kind == "nodes":
         items = c["nodes"]
     elif kind == "pods":

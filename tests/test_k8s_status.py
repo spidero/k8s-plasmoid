@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "package", "contents", "code"))
 import k8s_status as ks  # noqa: E402
@@ -151,6 +151,195 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(ks.short_error(err), "You must be logged in to the server (Unauthorized)")
 
 
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
+
+
+def read_fixture(name):
+    with open(os.path.join(FIXTURES, name), "rb") as f:
+        return f.read()
+
+
+class CertTests(unittest.TestCase):
+    def test_utctime(self):
+        der = ks.pem_to_der(read_fixture("cert-rsa.pem"))
+        self.assertEqual(ks.cert_not_after(der), datetime(2030, 1, 15, 10, 30, 0, tzinfo=timezone.utc))
+
+    def test_generalized_time(self):
+        der = ks.pem_to_der(read_fixture("cert-generalized.pem"))
+        self.assertEqual(ks.cert_not_after(der), datetime(2054, 4, 18, 19, 58, 56, tzinfo=timezone.utc))
+
+    def test_client_cert_data_and_path(self):
+        pem = read_fixture("cert-rsa.pem")
+        import base64
+        der = ks.client_cert_der({"client-certificate-data": base64.b64encode(pem).decode()}, "/")
+        self.assertEqual(ks.cert_not_after(der).year, 2030)
+        der = ks.client_cert_der({"client-certificate": "cert-rsa.pem"}, FIXTURES)
+        self.assertEqual(ks.cert_not_after(der).year, 2030)
+        self.assertIsNone(ks.client_cert_der({"token": "x"}, "/"))
+
+    def test_cert_severity(self):
+        exp = lambda days: NOW + timedelta(days=days, hours=1)
+        self.assertEqual(ks.cert_info("client", exp(90), NOW, 30)["severity"], "ok")
+        self.assertEqual(ks.cert_info("client", exp(20), NOW, 30)["severity"], "warning")
+        self.assertEqual(ks.cert_info("client", exp(3), NOW, 30)["severity"], "error")
+        expired = ks.cert_info("server", NOW - timedelta(days=2), NOW, 30)
+        self.assertEqual((expired["severity"], expired["daysLeft"]), ("error", -2))
+
+    def test_no_pem(self):
+        with self.assertRaises(ValueError):
+            ks.pem_to_der(b"garbage")
+
+
+def deploy(name, replicas=2, available=2, ns="app", deadline=False, kind="Deployment"):
+    status = {"availableReplicas": available, "readyReplicas": available}
+    if deadline:
+        status["conditions"] = [{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}]
+    if kind == "DaemonSet":
+        return {"kind": kind, "metadata": {"name": name, "namespace": ns}, "spec": {},
+                "status": {"desiredNumberScheduled": replicas, "numberReady": available}}
+    return {"kind": kind, "metadata": {"name": name, "namespace": ns}, "spec": {"replicas": replicas}, "status": status}
+
+
+class WorkloadTests(unittest.TestCase):
+    def test_grace_period_uses_first_seen(self):
+        items = {"items": [deploy("web", 3, 1), deploy("ok", 2, 2), deploy("zero", 0, 0)]}
+        problems, seen = ks.analyze_workloads(items, NOW, 300, {})
+        self.assertEqual(problems, [])
+        self.assertEqual(list(seen), ["Deployment/app/web"])
+        later = NOW + timedelta(minutes=10)
+        problems, seen2 = ks.analyze_workloads(items, later, 300, seen)
+        self.assertEqual(len(problems), 1)
+        p = problems[0]
+        self.assertEqual((p["name"], p["severity"], p["ready"], p["desired"], p["since"]), ("web", "warning", 1, 3, 600))
+        self.assertEqual(seen2, seen)
+
+    def test_recovered_workload_is_forgotten(self):
+        _, seen = ks.analyze_workloads({"items": [deploy("web", 3, 1)]}, NOW, 300, {})
+        _, seen = ks.analyze_workloads({"items": [deploy("web", 3, 3)]}, NOW, 300, seen)
+        self.assertEqual(seen, {})
+
+    def test_deadline_exceeded_reported_immediately(self):
+        problems, _ = ks.analyze_workloads({"items": [deploy("web", 2, 1, deadline=True)]}, NOW, 300, {})
+        self.assertEqual((problems[0]["severity"], problems[0]["reason"]), ("error", "ProgressDeadlineExceeded"))
+
+    def test_kinds(self):
+        self.assertEqual(ks.workload_problem(deploy("db", 3, 0, kind="StatefulSet"))[:2], ("error", "NotReady"))
+        self.assertEqual(ks.workload_problem(deploy("agent", 4, 3, kind="DaemonSet"))[:2], ("warning", "NotReady"))
+        self.assertIsNone(ks.workload_problem(deploy("agent", 0, 0, kind="DaemonSet")))
+        self.assertIsNone(ks.workload_problem({"kind": "ReplicaSet"}))
+
+
+def event(name, reason, minutes_ago, count=1, typ="Warning", msg="boom", kind="Pod"):
+    t = (NOW - timedelta(minutes=minutes_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"type": typ, "reason": reason, "message": msg, "count": count, "lastTimestamp": t,
+            "involvedObject": {"kind": kind, "name": name, "namespace": "app"}, "metadata": {"namespace": "app"}}
+
+
+class EventTests(unittest.TestCase):
+    def test_grouping_window_and_order(self):
+        evs = {"items": [
+            event("web-1", "BackOff", 5, count=4),
+            event("web-1", "BackOff", 2, count=2, msg="Back-off   restarting\n container"),
+            event("db-0", "FailedMount", 30),
+            event("old", "Failed", 120),
+            event("web-1", "Pulled", 1, typ="Normal"),
+        ]}
+        r = ks.analyze_events(evs, NOW, 3600)
+        self.assertEqual(r["total"], 2)
+        first, second = r["items"]
+        self.assertEqual((first["object"], first["reason"], first["count"], first["age"]), ("Pod/web-1", "BackOff", 6, 120))
+        self.assertEqual(first["message"], "Back-off restarting container")
+        self.assertEqual(second["reason"], "FailedMount")
+
+    def test_event_time_variants(self):
+        ev = {"series": {"lastObservedTime": "2026-12-01T11:59:00.123456Z"}}
+        self.assertEqual(ks.event_time(ev), datetime(2026, 12, 1, 11, 59, tzinfo=timezone.utc))
+        self.assertIsNone(ks.event_time({}))
+
+
+def cluster(name, reachable=True, nodes=(), pods=(), severity=None, error=""):
+    c = {"name": name, "reachable": reachable, "error": error,
+         "nodes": {"problems": [{"name": n, "severity": "error", "reasons": ["NotReady"]} for n in nodes]},
+         "pods": {"problems": [{"namespace": "app", "name": p, "severity": s, "reason": r} for p, s, r in pods]},
+         "workloads": [], "certs": []}
+    c["severity"] = severity or ks.cluster_severity(c)
+    return c
+
+
+class NotificationTests(unittest.TestCase):
+    def run_seq(self, *steps, **kw):
+        state, out = {}, []
+        t = NOW
+        for clusters in steps:
+            notes, state = ks.compute_notifications(clusters, state, t, **kw)
+            out.append(notes)
+            t += timedelta(minutes=1)
+        return out
+
+    def test_first_run_is_baseline(self):
+        (notes,) = self.run_seq([cluster("prod", nodes=["n1"])])
+        self.assertEqual(notes, [])
+
+    def test_new_problem_then_recovery(self):
+        crash = ("web", "error", "CrashLoopBackOff")
+        out = self.run_seq([cluster("prod")], [cluster("prod", pods=[crash])], [cluster("prod", pods=[crash])], [cluster("prod")])
+        self.assertEqual(out[1][0]["kind"], "problems")
+        self.assertIn("pod app/web: CrashLoopBackOff", out[1][0]["text"])
+        self.assertEqual(out[2], [])                      # same problem: no repeat
+        self.assertEqual(out[3][0]["kind"], "recovered")
+
+    def test_warnings_need_opt_in(self):
+        warn = ("web", "warning", "NotReady")
+        out = self.run_seq([cluster("prod")], [cluster("prod", pods=[warn])])
+        self.assertEqual(out[1], [])
+        out = self.run_seq([cluster("prod")], [cluster("prod", pods=[warn])], notify_warnings=True)
+        self.assertEqual(out[1][0]["severity"], "warning")
+
+    def test_many_problems_one_notification(self):
+        pods = [("p%d" % i, "error", "CrashLoopBackOff") for i in range(5)]
+        out = self.run_seq([cluster("prod")], [cluster("prod", pods=pods)])
+        self.assertEqual(len(out[1]), 1)
+        self.assertEqual(out[1][0]["count"], 5)
+        self.assertTrue(out[1][0]["text"].endswith("and 2 more"))
+
+    def test_unreachable(self):
+        down_err = cluster("prod", reachable=False, severity="error", error="timed out")
+        out = self.run_seq([cluster("prod")], [down_err], [down_err], [cluster("prod")])
+        self.assertEqual((out[1][0]["kind"], out[1][0]["text"]), ("unreachable", "timed out"))
+        self.assertEqual(out[2], [])
+        self.assertEqual(out[3][0]["kind"], "recovered")
+
+    def test_offline_local_cluster_is_quiet(self):
+        offline = cluster("kind", reachable=False, severity="offline")
+        out = self.run_seq([cluster("kind")], [offline], [cluster("kind")])
+        self.assertEqual(out, [[], [], []])
+
+    def test_outage_does_not_look_like_recovery(self):
+        crash = ("web", "error", "CrashLoopBackOff")
+        down = cluster("prod", reachable=False, severity="offline")
+        out = self.run_seq([cluster("prod", pods=[crash])], [down], [cluster("prod", pods=[crash])])
+        self.assertEqual(out, [[], [], []])
+
+    def test_cooldown_for_flapping_problem(self):
+        crash = ("web", "error", "CrashLoopBackOff")
+        out = self.run_seq([cluster("prod")], [cluster("prod", pods=[crash])], [cluster("prod")],
+                           [cluster("prod", pods=[crash])], notify_recovery=False)
+        self.assertEqual(len(out[1]), 1)
+        self.assertEqual(out[3], [])
+
+    def test_state_file_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["XDG_CACHE_HOME"] = d
+            try:
+                path = ks.state_path("plasmoid 7/x")
+                self.assertTrue(path.startswith(d) and path.endswith("state-plasmoid_7_x.json"))
+                ks.save_state(path, {"a": 1})
+                self.assertEqual(ks.load_state(path), {"a": 1})
+                self.assertEqual(ks.load_state(path + ".missing"), {})
+            finally:
+                del os.environ["XDG_CACHE_HOME"]
+
+
 FAKE_KUBECTL = r'''#!/usr/bin/env python3
 import json, sys
 args = sys.argv[1:]
@@ -172,6 +361,14 @@ elif "pods" in args:
     print(json.dumps({"items": [{"metadata": {"name": "web", "namespace": "app", "creationTimestamp": "2020-01-01T00:00:00Z"},
         "status": {"phase": "Running", "containerStatuses": [{"ready": False, "restartCount": 3,
         "state": {"waiting": {"reason": "CrashLoopBackOff"}}}]}}]}))
+elif "deployments,statefulsets,daemonsets" in args:
+    print(json.dumps({"items": [{"kind": "Deployment", "metadata": {"name": "web", "namespace": "app"},
+        "spec": {"replicas": 2}, "status": {"availableReplicas": 1, "conditions": [
+        {"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded"}]}}]}))
+elif "events" in args:
+    print(json.dumps({"items": [{"type": "Warning", "reason": "BackOff", "message": "Back-off", "count": 3,
+        "lastTimestamp": __import__("datetime").datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "involvedObject": {"kind": "Pod", "name": "web", "namespace": "app"}}]}))
 elif "namespaces" in args:
     print(json.dumps({"items": [{"metadata": {"name": "kube-system"}}, {"metadata": {"name": "app"}}]}))
 elif args[:2] == ["config", "use-context"]:
@@ -206,6 +403,9 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual((good["name"], good["severity"], good["isCurrent"]), ("good", "error", True))
         self.assertEqual(good["namespaces"], ["app", "kube-system"])
         self.assertEqual(good["pods"]["problems"][0]["reason"], "CrashLoopBackOff")
+        self.assertEqual(good["workloads"][0]["reason"], "ProgressDeadlineExceeded")
+        self.assertEqual(good["events"]["items"][0]["reason"], "BackOff")
+        self.assertEqual(d["notifications"], [])  # no --instance: stateless
         self.assertEqual((down["name"], down["severity"], down["reachable"]), ("down", "offline", False))
         self.assertIn("refused", down["error"])
 
@@ -213,6 +413,18 @@ class EndToEndTests(unittest.TestCase):
         d = self.run_main("status", "--contexts", "down", "--unreachable-is-error")
         self.assertEqual([c["name"] for c in d["clusters"]], ["down"])
         self.assertEqual(d["severity"], "error")
+
+    def test_instance_state_and_notifications(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["XDG_CACHE_HOME"] = tmp
+            try:
+                first = self.run_main("status", "--instance", "t1", "--unreachable-is-error")
+                self.assertEqual(first["notifications"], [])
+                self.assertTrue(os.path.exists(ks.state_path("t1")))
+                second = self.run_main("status", "--instance", "t1", "--unreachable-is-error")
+                self.assertEqual(second["notifications"], [])  # nothing changed
+            finally:
+                del os.environ["XDG_CACHE_HOME"]
 
     def test_use_context(self):
         self.assertTrue(self.run_main("use-context", "good")["ok"])

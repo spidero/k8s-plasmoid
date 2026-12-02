@@ -13,7 +13,7 @@
       <default></default>
     </entry>
     <entry name="kubeconfig" type="String">
-      <label>Kubeconfig path; empty means KUBECONFIG or ~/.kube/config</label>
+      <label>Kubeconfig files separated by ':' (directories and globs allowed); empty means KUBECONFIG or ~/.kube/config</label>
       <default></default>
     </entry>
     <entry name="kubectlPath" type="String">
@@ -59,6 +59,18 @@
     <entry name="eventsWindowMinutes" type="Int">
       <label>Show Warning events from the last N minutes</label>
       <default>60</default>
+    </entry>
+    <entry name="currentNamespaceOnly" type="Bool">
+      <label>For the current context, only show problems from its namespace</label>
+      <default>false</default>
+    </entry>
+    <entry name="showResources" type="Bool">
+      <label>Show node CPU and memory usage (needs metrics-server)</label>
+      <default>true</default>
+    </entry>
+    <entry name="resourceWarnPercent" type="Int">
+      <label>Warn when a node uses this percentage of CPU or memory; 0 means never</label>
+      <default>90</default>
     </entry>
   </group>
   <group name="Notifications">

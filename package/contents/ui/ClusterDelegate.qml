@@ -95,10 +95,15 @@ ColumnLayout {
                         if (delegate.problemCount > 0) {
                             parts.push(i18np("1 problem", "%1 problems", delegate.problemCount));
                         }
+                        if (c.usage) {
+                            parts.push(i18n("CPU %1%", c.usage.cpu), i18n("RAM %1%", c.usage.memory));
+                        }
                         if (c.latencyMs !== null) {
                             parts.push(i18n("%1 ms", c.latencyMs));
                         }
-                        if (c.namespace !== "default") {
+                        if (c.namespaceFiltered) {
+                            parts.push(i18n("only ns: %1", c.namespace));
+                        } else if (c.namespace !== "default") {
                             parts.push(i18n("ns: %1", c.namespace));
                         }
                         return parts.join("  ·  ");

@@ -14,6 +14,7 @@ Commands:
 import argparse
 import base64
 import concurrent.futures
+import glob
 import json
 import os
 import re
@@ -26,7 +27,7 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Container "waiting" reasons that mean something is wrong (not just starting).
 BAD_WAITING_REASONS = {
@@ -69,6 +70,29 @@ def extend_path():
         if d not in parts and os.path.isdir(d):
             parts.append(d)
     os.environ["PATH"] = os.pathsep.join(p for p in parts if p)
+
+
+def resolve_kubeconfig(value):
+    """Expand the kubeconfig setting into a list of files.
+
+    Entries are separated like KUBECONFIG (':'), by newlines or commas; each may be a file,
+    a directory (all regular, non-hidden files in it) or a glob pattern. '~' and $VARS work.
+    """
+    files = []
+    for entry in re.split(r"[\n,%s]" % re.escape(os.pathsep), value or ""):
+        entry = os.path.expandvars(os.path.expanduser(entry.strip()))
+        if not entry:
+            continue
+        if os.path.isdir(entry):
+            matches = [os.path.join(entry, f) for f in sorted(os.listdir(entry)) if not f.startswith(".")]
+        elif glob.has_magic(entry):
+            matches = sorted(glob.glob(entry))
+        else:
+            matches = [entry]  # keep missing files so kubectl reports them
+        for m in matches:
+            if (os.path.isfile(m) or not os.path.exists(m)) and m not in files:
+                files.append(m)
+    return files
 
 
 def find_tool(name):
@@ -220,6 +244,67 @@ def analyze_pods(pods_json, now, pending_grace=300, max_problems=50):
     result["problemCount"] = len(problems)
     result["problems"] = problems[:max_problems]
     return result
+
+
+QUANTITY_SUFFIXES = {
+    "n": 1e-9, "u": 1e-6, "m": 1e-3, "": 1,
+    "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18,
+    "Ki": 2 ** 10, "Mi": 2 ** 20, "Gi": 2 ** 30, "Ti": 2 ** 40, "Pi": 2 ** 50, "Ei": 2 ** 60,
+}
+
+
+def parse_quantity(value):
+    """Kubernetes resource quantity ("250m", "4", "16Gi", "123456Ki", "1e3") as a float."""
+    m = re.fullmatch(r"\s*([+-]?[0-9.]+(?:[eE][+-]?[0-9]+)?)([a-zA-Z]*)\s*", str(value))
+    if not m or m.group(2) not in QUANTITY_SUFFIXES:
+        raise ValueError("bad quantity: %r" % value)
+    return float(m.group(1)) * QUANTITY_SUFFIXES[m.group(2)]
+
+
+def analyze_usage(nodes_json, metrics_json, nodes_result, warn_percent=90):
+    """CPU/memory usage from metrics.k8s.io against node allocatable.
+
+    Returns {"cpu": %, "memory": %} for the whole cluster (or None without data) and adds a
+    warning to nodes_result["problems"] for every node above warn_percent (0 = never).
+    """
+    alloc = {}
+    for node in nodes_json.get("items", []):
+        a = node.get("status", {}).get("allocatable") or node.get("status", {}).get("capacity") or {}
+        try:
+            alloc[node["metadata"]["name"]] = (parse_quantity(a["cpu"]), parse_quantity(a["memory"]))
+        except (KeyError, ValueError):
+            continue
+    used_cpu = used_mem = total_cpu = total_mem = 0.0
+    problems = {p["name"]: p for p in nodes_result.get("problems", [])}
+    for item in metrics_json.get("items", []):
+        name = item.get("metadata", {}).get("name")
+        if name not in alloc:
+            continue
+        try:
+            cpu, mem = parse_quantity(item["usage"]["cpu"]), parse_quantity(item["usage"]["memory"])
+        except (KeyError, ValueError):
+            continue
+        a_cpu, a_mem = alloc[name]
+        used_cpu, used_mem, total_cpu, total_mem = used_cpu + cpu, used_mem + mem, total_cpu + a_cpu, total_mem + a_mem
+        if warn_percent <= 0:
+            continue
+        reasons = []
+        if a_cpu and cpu * 100 / a_cpu >= warn_percent:
+            reasons.append("CPU %d%%" % round(cpu * 100 / a_cpu))
+        if a_mem and mem * 100 / a_mem >= warn_percent:
+            reasons.append("RAM %d%%" % round(mem * 100 / a_mem))
+        if not reasons:
+            continue
+        p = problems.get(name)
+        if p is None:
+            p = problems[name] = {"name": name, "severity": "warning", "reasons": [], "since": None}
+            nodes_result.setdefault("problems", []).append(p)
+        p["reasons"] += reasons
+        p["severity"] = max(p["severity"], "warning", key=SEVERITY_ORDER.get)
+    nodes_result.get("problems", []).sort(key=lambda p: (-SEVERITY_ORDER[p["severity"]], p["name"]))
+    if not total_cpu or not total_mem:
+        return None
+    return {"cpu": round(used_cpu * 100 / total_cpu), "memory": round(used_mem * 100 / total_mem)}
 
 
 def cluster_severity(cluster, unreachable_is_error=False):
@@ -540,7 +625,8 @@ def save_state(path, state):
 def check_certs(ctx, config, opts, now, cert_cache):
     """Client certificate (from kubeconfig) and API server certificate (TLS, cached)."""
     certs = []
-    base_dir = os.path.dirname(opts.kubeconfig or os.path.expanduser("~/.kube/config"))
+    files = opts.kubeconfig_files or [os.path.expanduser("~/.kube/config")]
+    base_dir = os.path.dirname(files[0])
     try:
         der = client_cert_der(named(config, "users", ctx["user"]), base_dir)
         if der:
@@ -574,17 +660,23 @@ def check_context(ctx, opts, now, config=None, state=None):
     cluster = {k: v for k, v in ctx.items() if k != "user"}
     cluster.update({"reachable": False, "error": "", "latencyMs": None})
     run = lambda args: json.loads(run_kubectl(base + args, opts.kubectl, opts.kubeconfig, opts.timeout + 5))
+    # Namespaced lists: everything, or only the context's namespace (current context, filter on).
+    scope = ["--all-namespaces"]
+    if opts.current_namespace_only and ctx.get("isCurrent"):
+        scope = ["--namespace", ctx["namespace"]]
+        cluster["namespaceFiltered"] = True
     try:
         started = time.monotonic()
         nodes = run(["get", "nodes", "-o", "json"])
         cluster["latencyMs"] = int((time.monotonic() - started) * 1000)
         cluster["reachable"] = True
         cluster["nodes"] = analyze_nodes(nodes, now)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-            f_pods = pool.submit(run, ["get", "pods", "--all-namespaces", "-o", "json"])
-            f_work = pool.submit(run, ["get", "deployments,statefulsets,daemonsets", "--all-namespaces", "-o", "json"])
-            f_events = pool.submit(run, ["get", "events", "--all-namespaces", "--field-selector", "type=Warning",
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            f_pods = pool.submit(run, ["get", "pods"] + scope + ["-o", "json"])
+            f_work = pool.submit(run, ["get", "deployments,statefulsets,daemonsets"] + scope + ["-o", "json"])
+            f_events = pool.submit(run, ["get", "events"] + scope + ["--field-selector", "type=Warning",
                                          "-o", "json"]) if opts.events_window > 0 else None
+            f_metrics = pool.submit(run, ["get", "--raw", "/apis/metrics.k8s.io/v1beta1/nodes"]) if opts.metrics else None
             f_ns = pool.submit(run, ["get", "namespaces", "-o", "json"]) if ctx.get("isCurrent") else None
             f_certs = pool.submit(check_certs, ctx, config or {}, opts, now, state.setdefault("certs", {}))
             cluster["pods"] = analyze_pods(f_pods.result(), now, opts.pending_grace)
@@ -598,6 +690,12 @@ def check_context(ctx, opts, now, config=None, state=None):
             except (KubectlError, ValueError):
                 cluster["events"] = {"total": 0, "items": []}
             cluster["certs"] = f_certs.result()
+            cluster["usage"] = None
+            if f_metrics:
+                try:
+                    cluster["usage"] = analyze_usage(nodes, f_metrics.result(), cluster["nodes"], opts.resource_warn_percent)
+                except (KubectlError, ValueError):
+                    pass  # no metrics-server (or no permission): just do not show usage
             if f_ns:
                 cluster["namespaces"] = sorted(i["metadata"]["name"] for i in f_ns.result().get("items", []))
     except KubectlError as e:
@@ -647,6 +745,7 @@ def cmd_status(opts):
         "severity": overall_severity(clusters),
         "error": "",
         "kubectl": opts.kubectl,
+        "kubeconfig": os.environ.get("KUBECONFIG", "") if opts.kubeconfig_files else "",
         "k9s": find_tool("k9s"),
         "clusters": clusters,
         "notifications": notifications if path else [],
@@ -673,7 +772,8 @@ def cmd_simple(opts, args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--kubectl", default="kubectl", help="kubectl binary")
-    p.add_argument("--kubeconfig", default="", help="kubeconfig path (default: KUBECONFIG or ~/.kube/config)")
+    p.add_argument("--kubeconfig", default="",
+                   help="kubeconfig files, ':'-separated; directories and globs allowed (default: KUBECONFIG or ~/.kube/config)")
     p.add_argument("--timeout", type=int, default=5, help="per-request timeout in seconds")
     sub = p.add_subparsers(dest="command", required=True)
     s = sub.add_parser("status")
@@ -686,13 +786,22 @@ def main(argv=None):
     s.add_argument("--cert-warn-days", type=int, default=30, help="warn when a certificate expires sooner")
     s.add_argument("--events-window", type=int, default=3600, help="seconds of Warning events to show (0 = off)")
     s.add_argument("--pending-grace", type=int, default=300, help="seconds before a Pending pod is a problem")
+    s.add_argument("--current-namespace-only", action="store_true",
+                   help="for the current context, only look at pods/workloads/events in its namespace")
+    s.add_argument("--no-metrics", dest="metrics", action="store_false", help="do not read node CPU/memory usage")
+    s.add_argument("--resource-warn-percent", type=int, default=90,
+                   help="warn when a node uses this much CPU or memory (0 = never)")
     u = sub.add_parser("use-context")
     u.add_argument("context")
     n = sub.add_parser("set-namespace")
     n.add_argument("context")
     n.add_argument("namespace")
     opts = p.parse_args(argv)
-    opts.kubeconfig = os.path.expanduser(opts.kubeconfig) if opts.kubeconfig else None
+    # All kubectl calls (and their exec auth plugins) read the files through KUBECONFIG, which also merges them.
+    opts.kubeconfig_files = resolve_kubeconfig(opts.kubeconfig)
+    opts.kubeconfig = None
+    if opts.kubeconfig_files:
+        os.environ["KUBECONFIG"] = os.pathsep.join(opts.kubeconfig_files)
     extend_path()
     opts.kubectl = find_tool(opts.kubectl) or opts.kubectl
 

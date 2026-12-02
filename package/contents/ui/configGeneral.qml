@@ -20,6 +20,9 @@ KCM.SimpleKCM {
     property alias cfg_certWarnDays: certWarnDays.value
     property alias cfg_showEvents: showEvents.checked
     property alias cfg_eventsWindowMinutes: eventsWindow.value
+    property alias cfg_currentNamespaceOnly: currentNamespaceOnly.checked
+    property alias cfg_showResources: showResources.checked
+    property alias cfg_resourceWarnPercent: resourceWarnPercent.value
 
     Kirigami.FormLayout {
         QQC2.SpinBox {
@@ -66,6 +69,31 @@ KCM.SimpleKCM {
             }
         }
 
+        QQC2.CheckBox {
+            id: currentNamespaceOnly
+            Kirigami.FormData.label: i18n("Current context:")
+            text: i18n("Only show problems from its namespace")
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Node usage:")
+            QQC2.CheckBox {
+                id: showResources
+                text: i18n("Show CPU and memory, warn above")
+                QQC2.ToolTip.text: i18n("Needs metrics-server in the cluster. Set the threshold to 0 to never warn.")
+                QQC2.ToolTip.visible: hovered
+            }
+            QQC2.SpinBox {
+                id: resourceWarnPercent
+                enabled: showResources.checked
+                from: 0
+                to: 100
+            }
+            QQC2.Label {
+                text: i18n("%")
+            }
+        }
+
         QQC2.SpinBox {
             id: pendingGrace
             Kirigami.FormData.label: i18n("Report Pending pods after (minutes):")
@@ -106,7 +134,10 @@ KCM.SimpleKCM {
         QQC2.TextField {
             id: kubeconfig
             Kirigami.FormData.label: i18n("Kubeconfig:")
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
             placeholderText: i18n("KUBECONFIG or ~/.kube/config")
+            QQC2.ToolTip.text: i18n("One or more files separated by \":\", like KUBECONFIG. A directory means all files in it; patterns such as ~/.kube/configs/*.yaml work too.")
+            QQC2.ToolTip.visible: hovered
         }
 
         QQC2.TextField {

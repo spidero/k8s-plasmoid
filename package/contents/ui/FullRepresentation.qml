@@ -71,17 +71,33 @@ PlasmaExtras.Representation {
                     text: i18n("Namespace:")
                 }
 
-                PlasmaComponents3.ComboBox {
-                    id: nsCombo
+                NamespacePicker {
+                    id: nsPicker
                     Layout.fillWidth: true
-                    model: root.currentCluster && root.currentCluster.namespaces ? root.currentCluster.namespaces : []
-                    currentIndex: model.indexOf(root.currentCluster ? root.currentCluster.namespace : "")
-                    onActivated: index => {
-                        const ns = model[index];
-                        if (root.currentCluster && ns !== root.currentCluster.namespace) {
-                            root.setNamespace(root.currentContext, ns);
+                    namespaces: root.currentCluster && root.currentCluster.namespaces ? root.currentCluster.namespaces : []
+                    current: root.currentCluster ? root.currentCluster.namespace : ""
+                    onPicked: ns => root.setNamespace(root.currentContext, ns)
+                    Connections {
+                        target: root
+                        function onCurrentContextChanged() { nsPicker.clearPending(); }
+                        function onActionErrorChanged() {
+                            if (root.actionError !== "") {
+                                nsPicker.clearPending();
+                            }
                         }
                     }
+                }
+
+                PlasmaComponents3.ToolButton {
+                    icon.name: "view-filter"
+                    checkable: true
+                    checked: root.cfg.currentNamespaceOnly
+                    onToggled: Plasmoid.configuration.currentNamespaceOnly = checked
+                    PlasmaComponents3.ToolTip.text: checked
+                        ? i18n("Showing only this namespace of the current context; click to show all namespaces")
+                        : i18n("Show only this namespace of the current context")
+                    PlasmaComponents3.ToolTip.visible: hovered
+                    Accessible.name: i18n("Show only this namespace")
                 }
 
                 PlasmaComponents3.ToolButton {

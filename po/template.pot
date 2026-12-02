@@ -33,74 +33,86 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: package/contents/ui/ClusterDelegate.qml:99
-msgid "%1 ms"
+msgid "CPU %1%"
+msgstr ""
+
+#: package/contents/ui/ClusterDelegate.qml:99
+msgid "RAM %1%"
 msgstr ""
 
 #: package/contents/ui/ClusterDelegate.qml:102
+msgid "%1 ms"
+msgstr ""
+
+#: package/contents/ui/ClusterDelegate.qml:105
+msgid "only ns: %1"
+msgstr ""
+
+#: package/contents/ui/ClusterDelegate.qml:107
 msgid "ns: %1"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:113 package/contents/ui/ClusterDelegate.qml:115
+#: package/contents/ui/ClusterDelegate.qml:118 package/contents/ui/ClusterDelegate.qml:120
 msgid "Switch to this context"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:122 package/contents/ui/ClusterDelegate.qml:124
+#: package/contents/ui/ClusterDelegate.qml:127 package/contents/ui/ClusterDelegate.qml:129
 msgid "Open k9s"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:148
+#: package/contents/ui/ClusterDelegate.qml:153
 msgid "Client certificate"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:148
+#: package/contents/ui/ClusterDelegate.qml:153
 msgid "API server certificate"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:150
+#: package/contents/ui/ClusterDelegate.qml:155
 msgid "expired %1"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:151
+#: package/contents/ui/ClusterDelegate.qml:156
 msgid "expires in %1 (%2)"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:161
+#: package/contents/ui/ClusterDelegate.qml:166
 msgid "node %1"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:164
+#: package/contents/ui/ClusterDelegate.qml:169
 msgid "Describe node"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:175
+#: package/contents/ui/ClusterDelegate.qml:180
 msgid "%1/%2 ready"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:179
+#: package/contents/ui/ClusterDelegate.qml:184
 msgid "Describe"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:191
+#: package/contents/ui/ClusterDelegate.qml:196
 msgid "1 restart"
 msgid_plural "%1 restarts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/ClusterDelegate.qml:194
+#: package/contents/ui/ClusterDelegate.qml:199
 msgid "Follow logs"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:195
+#: package/contents/ui/ClusterDelegate.qml:200
 msgid "Describe pod"
 msgstr ""
 
-#: package/contents/ui/ClusterDelegate.qml:205
+#: package/contents/ui/ClusterDelegate.qml:210
 msgid "and 1 more pod"
 msgid_plural "and %1 more pods"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/ClusterDelegate.qml:222
+#: package/contents/ui/ClusterDelegate.qml:227
 msgid "1 warning event in the last %2"
 msgid_plural "%1 warning events in the last %2"
 msgstr[0] ""
@@ -114,7 +126,7 @@ msgstr ""
 msgid "PRODUCTION"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:52 package/contents/ui/FullRepresentation.qml:54 package/contents/ui/main.qml:47
+#: package/contents/ui/FullRepresentation.qml:52 package/contents/ui/FullRepresentation.qml:54 package/contents/ui/main.qml:48
 msgid "Refresh"
 msgstr ""
 
@@ -126,123 +138,175 @@ msgstr ""
 msgid "Namespace:"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:90
+#: package/contents/ui/FullRepresentation.qml:97
+msgid "Showing only this namespace of the current context; click to show all namespaces"
+msgstr ""
+
+#: package/contents/ui/FullRepresentation.qml:98
+msgid "Show only this namespace of the current context"
+msgstr ""
+
+#: package/contents/ui/FullRepresentation.qml:100
+msgid "Show only this namespace"
+msgstr ""
+
+#: package/contents/ui/FullRepresentation.qml:106
 msgid "k9s"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:92
+#: package/contents/ui/FullRepresentation.qml:108
 msgid "Open k9s for the current context"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:132
+#: package/contents/ui/FullRepresentation.qml:148
 msgid "Cannot read cluster status"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:133 package/contents/ui/main.qml:78
+#: package/contents/ui/FullRepresentation.qml:149 package/contents/ui/main.qml:79
 msgid "Checking clusters..."
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:134
+#: package/contents/ui/FullRepresentation.qml:150
 msgid "Cannot read kubeconfig"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:135
+#: package/contents/ui/FullRepresentation.qml:151
 msgid "No contexts to monitor"
 msgstr ""
 
-#: package/contents/ui/FullRepresentation.qml:148
+#: package/contents/ui/FullRepresentation.qml:164
 msgid "Updated %1"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:27
+#: package/contents/ui/NamespacePicker.qml:48
+msgid "Namespace: %1"
+msgstr ""
+
+#: package/contents/ui/NamespacePicker.qml:68
+msgid "Search namespaces..."
+msgstr ""
+
+#: package/contents/ui/NamespacePicker.qml:105
+msgid "No matching namespaces"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:30
 msgid "Refresh every (seconds):"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:34
+#: package/contents/ui/configGeneral.qml:37
 msgid "Contexts to monitor:"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:35
+#: package/contents/ui/configGeneral.qml:38
 msgid "all contexts"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:36
+#: package/contents/ui/configGeneral.qml:39
 msgid "Comma-separated context names. Leave empty to monitor every context in the kubeconfig."
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:42
+#: package/contents/ui/configGeneral.qml:45
 msgid "Treat unreachable clusters as errors"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:47
+#: package/contents/ui/configGeneral.qml:50
 msgid "Warn before certificates expire (days):"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:53
+#: package/contents/ui/configGeneral.qml:56
 msgid "Warning events:"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:56
+#: package/contents/ui/configGeneral.qml:59
 msgid "Show from the last"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:65
+#: package/contents/ui/configGeneral.qml:68
 msgid "minutes"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:71
-msgid "Report Pending pods after (minutes):"
+#: package/contents/ui/configGeneral.qml:74
+msgid "Current context:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:75
+msgid "Only show problems from its namespace"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:79
+msgid "Node usage:"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml:82
-msgid "Panel:"
+msgid "Show CPU and memory, warn above"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml:83
-msgid "Show the current context next to the icon"
+msgid "Needs metrics-server in the cluster. Set the threshold to 0 to never warn."
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:88
-msgid "Production contexts (regex):"
-msgstr ""
-
-#: package/contents/ui/configGeneral.qml:89
-msgid "e.g. prod|live"
-msgstr ""
-
-#: package/contents/ui/configGeneral.qml:90
-msgid "Contexts matching this case-insensitive regular expression are highlighted in red."
-msgstr ""
-
-#: package/contents/ui/configGeneral.qml:96
-msgid "Context colors:"
+#: package/contents/ui/configGeneral.qml:93
+msgid "%"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml:99
-msgid "one per line, e.g.\nprod-eu=#da4453\nstaging=orange"
+msgid "Report Pending pods after (minutes):"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:108
-msgid "Kubeconfig:"
+#: package/contents/ui/configGeneral.qml:110
+msgid "Panel:"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:109
-msgid "KUBECONFIG or ~/.kube/config"
+#: package/contents/ui/configGeneral.qml:111
+msgid "Show the current context next to the icon"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:114
-msgid "kubectl:"
+#: package/contents/ui/configGeneral.qml:116
+msgid "Production contexts (regex):"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:119
-msgid "Request timeout (seconds):"
+#: package/contents/ui/configGeneral.qml:117
+msgid "e.g. prod|live"
 msgstr ""
 
-#: package/contents/ui/configGeneral.qml:126
-msgid "Terminal command:"
+#: package/contents/ui/configGeneral.qml:118
+msgid "Contexts matching this case-insensitive regular expression are highlighted in red."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:124
+msgid "Context colors:"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml:127
+msgid "one per line, e.g.\nprod-eu=#da4453\nstaging=orange"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:136
+msgid "Kubeconfig:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:138
+msgid "KUBECONFIG or ~/.kube/config"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:139
+msgid "One or more files separated by \":\", like KUBECONFIG. A directory means all files in it; patterns such as ~/.kube/configs/*.yaml work too."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:145
+msgid "kubectl:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:150
+msgid "Request timeout (seconds):"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:157
+msgid "Terminal command:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml:158
 msgid "Command that runs a program in a terminal, e.g. \"konsole -e\", \"kitty\" or \"alacritty -e\"."
 msgstr ""
 
@@ -266,85 +330,85 @@ msgstr ""
 msgid "At most one notification per cluster and refresh. Unreachable clusters are reported only when they are treated as errors (General settings) or warnings are enabled here. Production contexts use critical urgency."
 msgstr ""
 
-#: package/contents/ui/main.qml:39
+#: package/contents/ui/main.qml:40
 msgid "Kubernetes: %1"
 msgstr ""
 
-#: package/contents/ui/main.qml:39
+#: package/contents/ui/main.qml:40
 msgid "Kubernetes Cluster Status"
 msgstr ""
 
-#: package/contents/ui/main.qml:86
+#: package/contents/ui/main.qml:87
 msgid "1 cluster with errors"
 msgid_plural "%1 clusters with errors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:87
+#: package/contents/ui/main.qml:88
 msgid "1 cluster with warnings"
 msgid_plural "%1 clusters with warnings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:88
+#: package/contents/ui/main.qml:89
 msgid "1 cluster healthy"
 msgid_plural "%1 clusters healthy"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:89
+#: package/contents/ui/main.qml:90
 msgid "1 cluster unreachable"
 msgid_plural "%1 clusters unreachable"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:90
+#: package/contents/ui/main.qml:91
 msgid "No contexts found in kubeconfig"
 msgstr ""
 
-#: package/contents/ui/main.qml:95
+#: package/contents/ui/main.qml:96
 msgctxt "age in seconds"
 msgid "%1s"
 msgstr ""
 
-#: package/contents/ui/main.qml:96
+#: package/contents/ui/main.qml:97
 msgctxt "age in minutes"
 msgid "%1m"
 msgstr ""
 
-#: package/contents/ui/main.qml:97
+#: package/contents/ui/main.qml:98
 msgctxt "age in hours"
 msgid "%1h"
 msgstr ""
 
-#: package/contents/ui/main.qml:98
+#: package/contents/ui/main.qml:99
 msgctxt "age in days"
 msgid "%1d"
 msgstr ""
 
-#: package/contents/ui/main.qml:154 package/contents/ui/main.qml:165
+#: package/contents/ui/main.qml:169 package/contents/ui/main.qml:180
 msgid "Helper failed (exit code %1)"
 msgstr ""
 
-#: package/contents/ui/main.qml:177
+#: package/contents/ui/main.qml:192
 msgid "%1 is unreachable"
 msgstr ""
 
-#: package/contents/ui/main.qml:180
+#: package/contents/ui/main.qml:195
 msgid "%1 is healthy again"
 msgstr ""
 
-#: package/contents/ui/main.qml:184
+#: package/contents/ui/main.qml:199
 msgid "%2: 1 new problem"
 msgid_plural "%2: %1 new problems"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:216
+#: package/contents/ui/main.qml:231
 msgid "expired"
 msgstr ""
 
-#: package/contents/ui/main.qml:217
+#: package/contents/ui/main.qml:232
 msgid "1 day"
 msgid_plural "%1 days"
 msgstr[0] ""

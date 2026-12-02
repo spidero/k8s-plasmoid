@@ -282,3 +282,51 @@ msgid_plural "%1 days"
 msgstr[0] "%1 dzień"
 msgstr[1] "%1 dni"
 msgstr[2] "%1 dni"
+
+msgid "CPU %1%"
+msgstr "CPU %1%"
+
+msgid "RAM %1%"
+msgstr "RAM %1%"
+
+msgid "only ns: %1"
+msgstr "tylko ns: %1"
+
+msgid "Showing only this namespace of the current context; click to show all namespaces"
+msgstr "Widoczna tylko ta przestrzeń nazw bieżącego kontekstu; kliknij, aby pokazać wszystkie"
+
+msgid "Show only this namespace of the current context"
+msgstr "Pokazuj tylko tę przestrzeń nazw bieżącego kontekstu"
+
+msgid "Show only this namespace"
+msgstr "Pokazuj tylko tę przestrzeń nazw"
+
+msgid "Namespace: %1"
+msgstr "Przestrzeń nazw: %1"
+
+msgid "Search namespaces..."
+msgstr "Szukaj przestrzeni nazw…"
+
+msgid "No matching namespaces"
+msgstr "Brak pasujących przestrzeni nazw"
+
+msgid "Current context:"
+msgstr "Bieżący kontekst:"
+
+msgid "Only show problems from its namespace"
+msgstr "Pokazuj tylko problemy z jego przestrzeni nazw"
+
+msgid "Node usage:"
+msgstr "Obciążenie węzłów:"
+
+msgid "Show CPU and memory, warn above"
+msgstr "Pokazuj CPU i pamięć, ostrzegaj powyżej"
+
+msgid "Needs metrics-server in the cluster. Set the threshold to 0 to never warn."
+msgstr "Wymaga metrics-server w klastrze. Próg 0 wyłącza ostrzeżenia."
+
+msgid "%"
+msgstr "%"
+
+msgid "One or more files separated by \":\", like KUBECONFIG. A directory means all files in it; patterns such as ~/.kube/configs/*.yaml work too."
+msgstr "Jeden lub więcej plików oddzielonych \":\", jak w KUBECONFIG. Katalog oznacza wszystkie pliki w nim; działają też wzorce, np. ~/.kube/configs/*.yaml."

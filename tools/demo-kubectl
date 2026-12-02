@@ -21,7 +21,12 @@ def node(name, ready=True, cordoned=False, pressure=None):
     conds = [{"type": "Ready", "status": "True" if ready else "False", "lastTransitionTime": ts(42)}]
     if pressure:
         conds.append({"type": pressure, "status": "True"})
-    return {"metadata": {"name": name}, "spec": {"unschedulable": cordoned}, "status": {"conditions": conds}}
+    return {"metadata": {"name": name}, "spec": {"unschedulable": cordoned},
+            "status": {"conditions": conds, "allocatable": {"cpu": "4", "memory": "16Gi"}}}
+
+
+def usage(name, cpu, mem):
+    return {"metadata": {"name": name}, "usage": {"cpu": cpu, "memory": mem}}
 
 
 def pod(ns, name, phase="Running", ready=True, restarts=0, waiting=None, age=600, sched=None):
@@ -44,7 +49,10 @@ CLUSTERS = {
             pod("shop", "payments-6f7d-q9w2r", phase="Pending", ready=False, waiting="ImagePullBackOff", age=30),
             pod("monitoring", "prometheus-0", phase="Pending", ready=False, age=40, sched="Unschedulable"),
         ],
-        "ns": ["default", "kube-system", "monitoring", "shop"],
+        "ns": ["default", "kube-system", "monitoring", "shop"] + ["team-%s" % t for t in (
+            "billing", "search", "mobile", "data", "ml", "auth", "infra", "web")],
+        "metrics": [usage("prod-eu-cp-1", "900m", "6Gi"), usage("prod-eu-w-1", "3800m", "11Gi"),
+                    usage("prod-eu-w-3", "2100m", "15Gi")],
         "workloads": [
             {"kind": "Deployment", "metadata": {"name": "checkout", "namespace": "shop"}, "spec": {"replicas": 3},
              "status": {"availableReplicas": 2, "conditions": [
@@ -63,6 +71,7 @@ CLUSTERS = {
         "nodes": [node("stg-1"), node("stg-2", cordoned=True)],
         "pods": healthy("app", "api", 6) + [pod("app", "worker-84c6d-7tq", ready=False, restarts=1, age=50)],
         "ns": ["app", "default", "kube-system"],
+        "metrics": [usage("stg-1", "700m", "5Gi"), usage("stg-2", "300m", "3Gi")],
     },
     "lab-rke2": {
         "nodes": [node("k8s-1"), node("k8s-2"), node("k8s-3")],
@@ -84,6 +93,14 @@ def main(args):
     apply_extra()
     while args and args[0] in ("--kubeconfig",):
         args = args[2:]
+    ns = None
+    for flag in ("--namespace", "-n"):
+        if flag in args:
+            i = args.index(flag)
+            ns = args[i + 1]
+            args = args[:i] + args[i + 2:]
+    if "--all-namespaces" in args:
+        args.remove("--all-namespaces")
     ctx = None
     if "--context" in args:
         i = args.index("--context")
@@ -106,16 +123,24 @@ def main(args):
     c = CLUSTERS[ctx]
     time.sleep({"prod-eu": 0.08, "staging": 0.14, "lab-rke2": 0.03}[ctx])
     kind = args[1]
+    in_ns = lambda items: [i for i in items if ns is None or (i.get("metadata", {}).get("namespace")
+                                                               or i.get("involvedObject", {}).get("namespace")) == ns]
+    if kind == "--raw":
+        if "metrics" not in c:
+            sys.stderr.write("Error from server (NotFound): the server could not find the requested resource\n")
+            return 1
+        print(json.dumps({"items": c["metrics"]}))
+        return 0
     if kind == "deployments,statefulsets,daemonsets":
-        print(json.dumps({"items": c.get("workloads", [])}))
+        print(json.dumps({"items": in_ns(c.get("workloads", []))}))
         return 0
     if kind == "events":
-        print(json.dumps({"items": c.get("events", [])}))
+        print(json.dumps({"items": in_ns(c.get("events", []))}))
         return 0
     if kind == "nodes":
         items = c["nodes"]
     elif kind == "pods":
-        items = c["pods"]
+        items = in_ns(c["pods"])
     else:
         items = [{"metadata": {"name": n}} for n in c["ns"]]
     print(json.dumps({"items": items}))

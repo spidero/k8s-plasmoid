@@ -340,6 +340,50 @@ class NotificationTests(unittest.TestCase):
                 del os.environ["XDG_CACHE_HOME"]
 
 
+class UsageTests(unittest.TestCase):
+    def test_parse_quantity(self):
+        self.assertEqual(ks.parse_quantity("250m"), 0.25)
+        self.assertEqual(ks.parse_quantity("4"), 4)
+        self.assertEqual(ks.parse_quantity("16Gi"), 16 * 2 ** 30)
+        self.assertEqual(ks.parse_quantity("1000Ki"), 1024000)
+        self.assertAlmostEqual(ks.parse_quantity("123456789n"), 0.123456789)
+        self.assertEqual(ks.parse_quantity("1e3"), 1000)
+        self.assertEqual(ks.parse_quantity("2M"), 2e6)
+        with self.assertRaises(ValueError):
+            ks.parse_quantity("12XB")
+
+    def test_usage_and_hot_nodes(self):
+        nodes = {"items": [
+            {"metadata": {"name": "a"}, "status": {"allocatable": {"cpu": "2", "memory": "4Gi"}}},
+            {"metadata": {"name": "b"}, "status": {"allocatable": {"cpu": "2", "memory": "4Gi"}}},
+        ]}
+        metrics = {"items": [
+            {"metadata": {"name": "a"}, "usage": {"cpu": "1900m", "memory": "3900Mi"}},
+            {"metadata": {"name": "b"}, "usage": {"cpu": "100m", "memory": "100Mi"}},
+            {"metadata": {"name": "gone"}, "usage": {"cpu": "1", "memory": "1Gi"}},
+        ]}
+        result = {"problems": [{"name": "a", "severity": "error", "reasons": ["NotReady"], "since": 5}]}
+        usage = ks.analyze_usage(nodes, metrics, result, warn_percent=90)
+        self.assertEqual(usage, {"cpu": 50, "memory": 49})
+        self.assertEqual(result["problems"], [
+            {"name": "a", "severity": "error", "reasons": ["NotReady", "CPU 95%", "RAM 95%"], "since": 5}])
+        result = {"problems": []}
+        ks.analyze_usage(nodes, metrics, result, warn_percent=0)
+        self.assertEqual(result["problems"], [])
+        self.assertIsNone(ks.analyze_usage(nodes, {"items": []}, {"problems": []}))
+
+    def test_resolve_kubeconfig(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("one.yaml", "two.yml", ".skip"):
+                open(os.path.join(tmp, name), "w").close()
+            os.mkdir(os.path.join(tmp, "sub"))
+            one, two = os.path.join(tmp, "one.yaml"), os.path.join(tmp, "two.yml")
+            self.assertEqual(ks.resolve_kubeconfig(tmp), [one, two])
+            self.assertEqual(ks.resolve_kubeconfig(os.path.join(tmp, "*.yml") + "\n" + one + "," + one), [two, one])
+            self.assertEqual(ks.resolve_kubeconfig(""), [])
+            self.assertEqual(ks.resolve_kubeconfig("~/missing.yaml"), [os.path.expanduser("~/missing.yaml")])
+
+
 FAKE_KUBECTL = r'''#!/usr/bin/env python3
 import json, sys
 args = sys.argv[1:]
@@ -351,12 +395,19 @@ if args[:2] == ["config", "view"]:
         {"name": "down", "context": {"cluster": "d"}}]}))
     sys.exit(0)
 ctx = args[args.index("--context") + 1] if "--context" in args else ""
+import os
+if os.environ.get("FAKE_LOG"):
+    with open(os.environ["FAKE_LOG"], "a") as f:
+        f.write(json.dumps({"args": args, "KUBECONFIG": os.environ.get("KUBECONFIG", "")}) + "\n")
 if ctx == "down":
     sys.stderr.write("The connection to the server 127.0.0.1:1 was refused\n")
     sys.exit(1)
-if "nodes" in args:
+if "--raw" in args:
+    print(json.dumps({"items": [{"metadata": {"name": "n1"}, "usage": {"cpu": "3800m", "memory": "2Gi"}}]}))
+elif "nodes" in args:
     print(json.dumps({"items": [{"metadata": {"name": "n1"}, "spec": {},
-        "status": {"conditions": [{"type": "Ready", "status": "True"}]}}]}))
+        "status": {"conditions": [{"type": "Ready", "status": "True"}],
+                   "allocatable": {"cpu": "4", "memory": "8Gi"}}}]}))
 elif "pods" in args:
     print(json.dumps({"items": [{"metadata": {"name": "web", "namespace": "app", "creationTimestamp": "2020-01-01T00:00:00Z"},
         "status": {"phase": "Running", "containerStatuses": [{"ready": False, "restartCount": 3,
@@ -408,6 +459,48 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(d["notifications"], [])  # no --instance: stateless
         self.assertEqual((down["name"], down["severity"], down["reachable"]), ("down", "offline", False))
         self.assertIn("refused", down["error"])
+
+    def test_usage_from_metrics(self):
+        good = self.run_main("status")["clusters"][0]
+        self.assertEqual(good["usage"], {"cpu": 95, "memory": 25})
+        self.assertEqual(good["nodes"]["problems"][0]["reasons"], ["CPU 95%"])
+        good = self.run_main("status", "--no-metrics")["clusters"][0]
+        self.assertIsNone(good["usage"])
+        self.assertEqual(good["nodes"]["problems"], [])
+
+    def calls(self, *args):
+        """Run the helper and return the kubectl invocations it made."""
+        with tempfile.TemporaryDirectory() as tmp:
+            log = os.path.join(tmp, "log")
+            os.environ["FAKE_LOG"] = log
+            try:
+                out = self.run_main(*args)
+            finally:
+                del os.environ["FAKE_LOG"]
+                os.environ.pop("KUBECONFIG", None)
+            with open(log) as f:
+                return out, [json.loads(line) for line in f]
+
+    def test_current_namespace_only(self):
+        out, calls = self.calls("status", "--current-namespace-only")
+        good = [c for c in calls if "good" in c["args"] and "pods" in c["args"]][0]["args"]
+        self.assertIn("--namespace", good)
+        self.assertEqual(good[good.index("--namespace") + 1], "default")
+        self.assertTrue(out["clusters"][0]["namespaceFiltered"])
+        down = [c for c in calls if "down" in c["args"]][0]["args"]
+        self.assertNotIn("--namespace", down)
+        _, calls = self.calls("status")
+        self.assertTrue(all("--namespace" not in c["args"] for c in calls))
+
+    def test_multiple_kubeconfigs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("a.yaml", "b.yaml", ".hidden"):
+                open(os.path.join(tmp, name), "w").close()
+            out, calls = self.calls("--kubeconfig", tmp + ":~/nonexistent-kc", "status")
+        expected = os.pathsep.join([os.path.join(tmp, "a.yaml"), os.path.join(tmp, "b.yaml"),
+                                    os.path.expanduser("~/nonexistent-kc")])
+        self.assertEqual(out["kubeconfig"], expected)
+        self.assertTrue(all(c["KUBECONFIG"] == expected and "--kubeconfig" not in c["args"] for c in calls))
 
     def test_context_filter(self):
         d = self.run_main("status", "--contexts", "down", "--unreachable-is-error")

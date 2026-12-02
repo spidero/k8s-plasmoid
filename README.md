@@ -11,7 +11,8 @@ to the right place in one click.
   unreachable ones (a stopped kind or minikube) are shown in grey instead of raising an alarm.
 - **Panel icon with a health badge** (green / orange / red) and, optionally, the current context and namespace
   next to it (when the widget is placed directly on a panel; in the system tray only the icon is shown).
-- **Nodes:** NotReady, memory/disk/PID pressure, cordoned nodes.
+- **Nodes:** NotReady, memory/disk/PID pressure, cordoned nodes, and CPU/memory usage from metrics-server
+  (cluster total in the list, a warning for nodes above 90% by default).
 - **Pods that need attention:** CrashLoopBackOff, ImagePullBackOff, OOMKilled, Failed, Unknown, pods stuck in
   Pending or not ready for longer than a grace period, with restart counts and age.
 - **Workloads:** Deployments, StatefulSets and DaemonSets with missing replicas for longer than the grace period
@@ -21,13 +22,16 @@ to the right place in one click.
 - **Recent Warning events** (last hour by default), grouped by object and reason.
 - **Desktop notifications** about new problems and recoveries: at most one per cluster and refresh, critical urgency
   for production contexts, quiet for stopped local clusters.
-- **Switch context and namespace** from the popup.
+- **Switch context and namespace** from the popup, with a searchable namespace list. A filter button limits
+  the current context to its namespace (other clusters stay fully monitored).
 - **Context colors:** give each context its own color (for example red for production, orange for staging).
 - **Production guard:** contexts matching a regular expression (default `prod`) are highlighted in red, in the
   panel and in the popup.
 - **Quick actions in your terminal:** open [k9s](https://k9scli.io/) for a cluster, follow pod logs,
   describe a pod or node.
 - Read-only: the widget never changes anything in your clusters (only the current context/namespace in kubeconfig).
+- **Several kubeconfig files:** a `:`-separated list like `KUBECONFIG`, a directory or a pattern such as
+  `~/.kube/configs/*.yaml`.
 - Works with any kubeconfig authentication (certificates, tokens, OIDC and exec plugins), because it uses `kubectl`.
 - English and Polish.
 
@@ -71,7 +75,9 @@ tools/install.sh
 | Report Pending pods after | 5 min | also used for pods that are running but not ready |
 | Show the current context next to the icon | on | horizontal panels |
 | Production contexts (regex) | `prod` | case-insensitive |
-| Kubeconfig / kubectl / request timeout | default / `kubectl` / 5 s | |
+| Kubeconfig / kubectl / request timeout | default / `kubectl` / 5 s | kubeconfig: files separated by `:`, directories and globs allowed |
+| Current context: only problems from its namespace | off | also the filter button next to the namespace |
+| Node usage: show CPU and memory, warn above | on, 90% | needs metrics-server; 0 = never warn |
 | Terminal command | `konsole -e` | e.g. `kitty`, `alacritty -e`, `gnome-terminal --` |
 | Context colors | none | one `context=color` per line, e.g. `prod-eu=#da4453` |
 | Warn before certificates expire | 30 days | |
@@ -81,8 +87,8 @@ tools/install.sh
 ## How it works
 
 The QML part runs `contents/code/k8s_status.py`, which calls `kubectl get nodes`, `get pods -A`,
-`get deployments,statefulsets,daemonsets -A`, `get events -A --field-selector type=Warning` (and `get namespaces`
-for the current context) for each context in parallel, analyses the result and prints a small JSON document.
+`get deployments,statefulsets,daemonsets -A`, `get events -A --field-selector type=Warning`,
+`get --raw /apis/metrics.k8s.io/v1beta1/nodes` (and `get namespaces` for the current context) for each context in parallel, analyses the result and prints a small JSON document.
 The API server certificate is read with a TLS handshake (no request is sent) and cached for 6 hours. A small state
 file in `~/.cache/k8s-plasmoid/` remembers what was already reported, so notifications only cover new problems. On very large clusters `get pods -A` can be heavy: raise the refresh interval or
 limit the monitored contexts.

@@ -15,6 +15,7 @@ PlasmoidItem {
     // Error of the last context/namespace switch, shown until dismissed or the next action.
     property string actionError: ""
     property bool busy: false
+    property bool refreshPending: false
     property date lastUpdate
     property var callbacks: ({})
 
@@ -122,9 +123,12 @@ PlasmoidItem {
 
     function refresh() {
         if (busy) {
+            // Re-run once the current refresh ends: it may have read the kubeconfig before an action changed it.
+            refreshPending = true;
             return;
         }
         busy = true;
+        refreshPending = false;
         const args = ["status", "--pending-grace", String(Math.max(0, cfg.pendingGraceMinutes) * 60),
             "--instance", String(Plasmoid.id),
             "--cert-warn-days", String(Math.max(1, cfg.certWarnDays)),
@@ -141,9 +145,20 @@ PlasmoidItem {
         if (cfg.unreachableIsError) {
             args.push("--unreachable-is-error");
         }
+        if (cfg.currentNamespaceOnly) {
+            args.push("--current-namespace-only");
+        }
+        if (cfg.showResources) {
+            args.push("--resource-warn-percent", String(Math.max(0, cfg.resourceWarnPercent)));
+        } else {
+            args.push("--no-metrics");
+        }
         run(helperCommand(args), (code, stdout, stderr) => {
             busy = false;
             lastUpdate = new Date();
+            if (refreshPending) {
+                Qt.callLater(refresh);
+            }
             try {
                 status = JSON.parse(stdout);
                 lastError = "";
@@ -225,13 +240,16 @@ PlasmoidItem {
         runAction(["set-namespace", context, namespace]);
     }
 
+    // "KUBECONFIG=... " prefix for terminal commands when the settings name kubeconfig files
+    // (the helper expands directories and globs and reports the resulting list).
+    function kubeconfigEnv() {
+        return status && status.kubeconfig ? "KUBECONFIG=" + shq(status.kubeconfig) + " " : "";
+    }
+
     // kubectl command line (as a shell string) for the given context.
     function kubectlFor(context) {
-        let cmd = shq(status && status.kubectl ? status.kubectl : (cfg.kubectlPath || "kubectl"));
-        if (cfg.kubeconfig) {
-            cmd += " --kubeconfig " + shq(cfg.kubeconfig);
-        }
-        return cmd + " --context " + shq(context);
+        return kubeconfigEnv() + shq(status && status.kubectl ? status.kubectl : (cfg.kubectlPath || "kubectl"))
+            + " --context " + shq(context);
     }
 
     // Run a shell command in a terminal window that stays open afterwards.
@@ -242,11 +260,7 @@ PlasmoidItem {
     }
 
     function openK9s(context) {
-        let cmd = shq(status.k9s) + " --context " + shq(context);
-        if (cfg.kubeconfig) {
-            cmd += " --kubeconfig " + shq(cfg.kubeconfig);
-        }
-        openInTerminal(cmd);
+        openInTerminal(kubeconfigEnv() + shq(status.k9s) + " --context " + shq(context));
     }
 
     function openPodLogs(context, namespace, pod) {
